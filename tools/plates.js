@@ -38,11 +38,36 @@ export function wings(k) {
   add(g, place(slab((u, t, s) => [Math.cos(t) * 0.265 * u, s * 0.02 + 0.012 * Math.sin(u * 9 + t), Math.sin(t) * 0.265 * u], 12, 48), 1.18, 0.27, 0.62), food({ name: "ranch", clearcoat: 0.8, clearcoatRoughness: 0.15, height: `return .003*fbm(p*9.);`, color: `col=mix(${rgb("#f8f0dc")},${rgb("#5f8f35")},smoothstep(.77,.82,vn(p*34.))); rough=.3;` }));
   return g;
 }
-function cup(x, z) {
-  const P = [[0, 0.02], [0.2, 0.02], [0.24, 0.05], [0.3, 0.32], [0.33, 0.33], [0.33, 0.35], [0.29, 0.35], [0.27, 0.3], [0.25, 0.2], [0, 0.18]], pos = [], idx = [], n = 56;
-  P.forEach(([r, y]) => { for (let j = 0; j < n; j++) pos.push(Math.cos((j / n) * TAU) * Math.max(r, 0.001) + x, y, Math.sin((j / n) * TAU) * Math.max(r, 0.001) + z); });
+const cup = (x, z) => place(lathe([[0, 0.02], [0.2, 0.02], [0.24, 0.05], [0.3, 0.32], [0.33, 0.33], [0.33, 0.35], [0.29, 0.35], [0.27, 0.3], [0.25, 0.2], [0, 0.18]]), x, 0, z);
+/** Spin an outline around the middle: a list of [radius, height], from the bottom centre up. */
+function lathe(P, n = 56) {
+  const pos = [], idx = [];
+  P.forEach(([r, y]) => { for (let j = 0; j < n; j++) pos.push(Math.cos((j / n) * TAU) * Math.max(r, 0.001), y, Math.sin((j / n) * TAU) * Math.max(r, 0.001)); });
   for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + ((j + 1) % n); idx.push(a, a + n, b, b, a + n, b + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+/** Rounds an outline off by cutting its corners a few times. */
+const soft = (P, n = 3) => { for (; n--;) { const o = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(P[P.length - 1]); P = o; } return P; };
+
+/* No brands: which soda is in the fridge changes from week to week. */
+export function drink(kind) {
+  const g = new THREE.Group(), wet = "return 0.;";
+  const body = (c, o = {}) => food({ name: "drink-" + kind + c.length, clearcoat: 1, clearcoatRoughness: 0.08, env: 1.3, height: wet, ...o, color: `col=${rgb(c)}; ${o.band || ""} rough=.22;` });
+  const metal = plain("lid", "#cfcad0", { rough: 0.25, clearcoat: 0.8, height: "return 0.;" }), cap = (c) => plain("cap" + c, c, { rough: 0.35, clearcoat: 0.6, height: "return .012*sin(atan(p.z,p.x)*26.);" });
+  if (kind === "can-soda") {
+    add(g, lathe(soft([[0, 0], [0.3, 0], [0.33, 0.05], [0.43, 0.14], [0.43, 1.4], [0.43, 1.42]])), body("#ff6a13", { band: `col=mix(col,${rgb("#fff1dc")},smoothstep(-.012,.012,.1-abs(p.y-.72-.16*sin(atan(p.z,p.x)*2.))));` }));
+    add(g, lathe(soft([[0.43, 1.41], [0.42, 1.47], [0.36, 1.56], [0.36, 1.6], [0.33, 1.6], [0.32, 1.55], [0, 1.55]], 2)), metal);
+  } else if (kind === "bottle-soda") {
+    add(g, lathe(soft([[0, 0], [0.31, 0], [0.33, 0.12], [0.33, 0.9], [0.34, 1.15], [0.2, 1.5], [0.13, 1.8], [0.13, 2.1], [0, 2.1]])), body("#3a1206", { band: `col=mix(col,${rgb("#b8481a")},smoothstep(1.45,1.7,p.y)*.6); col=mix(col,${rgb("#ffc53d")},step(.42,p.y)*step(p.y,.92));` }));
+    add(g, lathe([[0, 2.06], [0.17, 2.06], [0.17, 2.14], [0.14, 2.2], [0, 2.2]]), cap("#e8361c"));
+  } else if (kind === "bottle-water") {
+    add(g, lathe(soft([[0, 0], [0.32, 0], [0.34, 0.1], [0.31, 0.3], [0.34, 0.5], [0.34, 1.2], [0.3, 1.45], [0.14, 1.75], [0.13, 1.95], [0, 1.95]])), body("#a9dcf2", { sss: 0.2, band: `col=mix(col,${rgb("#e9fbff")},smoothstep(.5,.75,vn(p*vec3(3.,9.,3.)))*.7); col=mix(col,${rgb("#1d5fd1")},step(.62,p.y)*step(p.y,1.12));` }));
+    add(g, lathe([[0, 1.9], [0.17, 1.9], [0.17, 2.06], [0.15, 2.08], [0, 2.08]]), cap("#f4f7ff"));
+  } else {
+    add(g, lathe(soft([[0, 0], [0.36, 0], [0.38, 0.12], [0.38, 0.8], [0.34, 0.95], [0.37, 1.1], [0.22, 1.42], [0.16, 1.55], [0.16, 1.68], [0, 1.68]])), body("#ffa31a", { band: `col=mix(col,${rgb("#fff1dc")},step(.28,p.y)*step(p.y,.74));` }));
+    add(g, lathe([[0, 1.62], [0.21, 1.62], [0.21, 1.8], [0.19, 1.83], [0, 1.83]]), cap("#2458c9"));
+  }
+  return g;
 }
 
 export function eloteRibs() {

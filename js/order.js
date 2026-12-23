@@ -31,14 +31,14 @@ window.Order = (function () {
       const day = now.day + i * 864e5, iso = new Date(day).toISOString().slice(0, 10), dow = new Date(day).getUTCDay();
       const h = (C.hours || []).find((x) => x.days.includes(dow));
       if (!h || (C.closedDates || []).includes(iso) || (i === 0 && now.min >= mins(h.close))) continue;
-      out.push({ day, today: i === 0, open: mins(h.open), close: mins(h.close), now: now.min });
+      out.push({ day, today: i === 0, far: i > 6, open: mins(h.open), close: mins(h.close), now: now.min });
     }
     return out;
   }
   function status() {
     const n = nights(1)[0]; if (!n) return { open: false, text: "" };
     if (n.today && n.now >= n.open) return { open: true, text: t("status.open", { t: time(n.close) }) };
-    return { open: false, text: n.today ? t("status.today", { t: time(n.open) }) : t("status.next", { d: dayName(n.day), t: time(n.open) }) };
+    return { open: false, text: n.today ? t("status.today", { t: time(n.open) }) : t("status.next", { d: dayName(n.day, n.far ? { weekday: "long", month: "long", day: "numeric" } : undefined), t: time(n.open) }) };
   }
   function pickupOptions() {
     const STEP = 30, out = [];
@@ -85,14 +85,15 @@ window.Order = (function () {
     const n = count();
     $$("[data-count]").forEach((e) => { e.textContent = n; e.hidden = !n; });
     $("#tray").hidden = !n; document.body.classList.toggle("has-tray", !!n);
-    $("#traySum").textContent = `${n} · ${money(total())}`;
+    $("#traySum").textContent = money(total());
     if (dlg.open) draw();
     document.dispatchEvent(new CustomEvent("cart"));
   }
 
   /* ---- The order panel ---------------------------------------------------- */
   const dlg = $("#order"), box = $("#orderIn");
-  const pic = (l) => `<img src="${esc(l.img || `img/${l.id}.webp`)}" alt="" width="72" height="72" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const pic = (l) => `<img src="${esc(l.img || `img/${l.id}${l.flavor ? "-" + slug(l.flavor) : ""}.webp`)}" alt="" width="72" height="72" loading="lazy" onerror="this.style.visibility='hidden'">`;
   const head = (title) => `<header class="order-head"><h2 id="orderT">${title}</h2><button class="x" type="button" data-close aria-label="${t("order.close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>`;
 
   function draw() {
@@ -203,5 +204,5 @@ window.Order = (function () {
 
   let tt; function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 2200); }
 
-  return { add, open, status, nights, time, dayName, money, find, esc, toast, digits, refresh: changed, EXTRAS };
+  return { slug, add, open, status, nights, time, dayName, money, find, esc, toast, digits, refresh: changed, EXTRAS };
 })();

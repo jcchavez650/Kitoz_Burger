@@ -102,11 +102,11 @@ function tube(path, size, ns = 40, nc = 12, twist = () => 0, round = 1) {
   }
   for (let i = 0; i < ns; i++) for (let j = 0; j < nc; j++) {
     const a = i * nc + j, b = i * nc + ((j + 1) % nc), c = a + nc, d = b + nc;
-    idx.push(a, c, b, b, c, d);
+    idx.push(a, b, c, b, d, c);
   }
   const cap = (row, p, flip) => {
     const c = pos.length / 3; pos.push(p.x, p.y, p.z);
-    for (let j = 0; j < nc; j++) { const a = row * nc + j, b = row * nc + ((j + 1) % nc); flip ? idx.push(c, b, a) : idx.push(c, a, b); }
+    for (let j = 0; j < nc; j++) { const a = row * nc + j, b = row * nc + ((j + 1) % nc); flip ? idx.push(c, a, b) : idx.push(c, b, a); }
   };
   cap(0, P[0], false); cap(ns, P[ns], true);
   return finish(pos, idx);
@@ -163,9 +163,9 @@ const M = {
       col=mix(meat,crust,smoothstep(.28,.62,c)); col=mix(col,burnt,smoothstep(.52,.86,f+.12*c));
       col=mix(col,${rgb("#5f2a0e")},smoothstep(.98,1.12,r)*.6);
       rough=mix(.38,.8,smoothstep(.3,.7,f));` }),
-  cheese: () => food({ name: "cheese", clearcoat: 0.45, clearcoatRoughness: 0.2, sss: 0.05,
+  cheese: () => food({ name: "cheese", clearcoat: 0.22, clearcoatRoughness: 0.28, spec: 0.4, sss: 0.02,
     height: `return .004*fbm2(p*5.);`,
-    color: `col=mix(${rgb("#ffb300")},${rgb("#f79a00")},fbm(p*2.6)); rough=.4;` }),
+    color: `col=mix(${rgb("#fbac00")},${rgb("#f29200")},fbm(p*2.6)); rough=.42;` }),
   mozzarella: () => food({ name: "mozzarella", clearcoat: 0.45, clearcoatRoughness: 0.25, sss: 0.03,
     height: `return .012*fbm(p*6.);`,
     color: `float b=smoothstep(.56,.74,fbm(p*5.2)); col=mix(${rgb("#fff3d8")},${rgb("#d99a4a")},b*.75); rough=.36+.2*b;` }),
@@ -233,10 +233,10 @@ const M = {
     height: `return .004*fbm(p*14.);`,
     color: `
       float a=atan(p.z,p.x), rr=length(p.xz), b=smoothstep(.1,.95,sin(a*11.+1.5*vn(p*6.))*.5+.5), back=smoothstep(.16,.30,rr);
-      col=mix(${rgb("#ffd2b0")},${rgb("#f58a55")},.25+.5*back); col=mix(col,${rgb("#e2551f")},b*back*.75); col=mix(col,${rgb("#c93a12")},smoothstep(.66,.9,vn(p*11.))*.45); rough=.34;` }),
+      col=mix(${rgb("#ffc79a")},${rgb("#f3793a")},.3+.55*back); col=mix(col,${rgb("#dd4a14")},b*back*.8); col=mix(col,${rgb("#c93a12")},smoothstep(.66,.9,vn(p*11.))*.45); rough=.34;` }),
   houseSauce: () => food({ name: "houseSauce", clearcoat: 0.9, clearcoatRoughness: 0.12, sss: 0.05,
     height: `return .003*fbm2(p*7.);`,
-    color: `col=mix(${rgb("#f0a05a")},${rgb("#e27f3e")},fbm(p*4.)); col=mix(col,${rgb("#9a2f14")},smoothstep(.72,.8,vn(p*26.))*.7); rough=.24;` }),
+    color: `col=mix(${rgb("#f0a040")},${rgb("#e07a24")},fbm(p*4.)); col=mix(col,${rgb("#9a2f14")},smoothstep(.72,.8,vn(p*26.))*.7); rough=.24;` }),
   mayo: () => food({ name: "mayo", clearcoat: 0.8, clearcoatRoughness: 0.15, sss: 0.03,
     height: `return .003*fbm2(p*7.);`, color: `col=${rgb("#f7e8c0")}; rough=.3;` }),
   mangoHabanero: () => food({ name: "mangoHabanero", clearcoat: 1, clearcoatRoughness: 0.06, sss: 0.1,

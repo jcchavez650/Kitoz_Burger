@@ -82,9 +82,10 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 
 /* ---- The show: one canvas behind three sections --------------------------- */
 .show { position: relative; isolation: isolate; }
-.pin { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: clip; pointer-events: none; }
+.track { position: absolute; inset: 0; pointer-events: none; }   /* keeps the burger inside its three sections */
+.pin { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .pin > * { position: absolute; }
-.pin-back { z-index: 0; } .pin-front { z-index: 3; }   /* sections sit between the lights and the burger */
+.track-back { z-index: 0; } .track-front { z-index: 3; }   /* sections sit between the lights and the burger */
 .glow { inset: 0; background:
   radial-gradient(56vmax 46vmax at var(--gx, 50%) var(--gy, 52%), color-mix(in oklab, var(--a) 52%, transparent), transparent 72%),
   radial-gradient(40vmax 30vmax at calc(var(--gx, 50%) - 22vmax) calc(var(--gy, 52%) + 18vmax), color-mix(in oklab, var(--b) 34%, transparent), transparent 72%); }
@@ -140,7 +141,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .build h3, .plate h4 { font: 650 1rem/1.3 var(--talk); color: var(--dust); margin: 0 0 .55rem; }
 .build .chips { margin-bottom: 1rem; gap: .42rem; }
 .build .chip { min-height: 2.6rem; padding: .35rem .8rem; }
-.build-go { display: flex; gap: .7rem; margin-top: .3rem; }
+.build-go { display: flex; gap: .5rem; position: sticky; bottom: .8rem; z-index: 1; margin: 0 -.4rem; padding: .4rem; border-radius: 999px; background: var(--night); }   /* always in reach on short screens */
 .build-go .btn { flex: 1; padding-inline: 1rem; }
 
 /* ---- Sides and drinks ------------------------------------------------------ */
@@ -159,6 +160,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .drinks h3 { font-size: clamp(1.7rem, 2.6vw, 2.4rem); font-stretch: 74%; }
 .drinks ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(1.5rem, 4vw, 4rem); }
 .drinks li { display: flex; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--rim); }
+.drinks li img { width: 3rem; height: 4.2rem; margin-block: -.3rem; object-fit: contain; }
 .drinks li b { font-weight: 600; margin-right: auto; }
 .drinks li span { color: var(--cheese); font-weight: 650; }
 .plus { width: 2.75rem; height: 2.75rem; border: 2px solid var(--rim); border-radius: 50%; font-size: 1.4rem; line-height: 1; transition: background .2s, color .2s, border-color .2s; }
@@ -252,11 +254,12 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
   .name[aria-selected="true"] { font-stretch: 92%; }
   .build-fries { display: block; margin: -.7rem 0 1.1rem; color: var(--dust); }
   .build { position: relative; padding: 1.2rem var(--pad) 0; }
-  .build-go { position: sticky; bottom: 0; margin-inline: calc(var(--pad) * -1); padding: .8rem var(--pad) calc(.8rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--night) .9rem); }
+  .build-go { border-radius: 0; bottom: 0; margin-inline: calc(var(--pad) * -1); padding: .8rem var(--pad) calc(.8rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--night) .9rem); }
   .has-tray .build-go { bottom: 4.3rem; }
   .build-go .qty { background: var(--night); }
 
   .plates { grid-template-columns: 1fr; gap: 3.4rem; max-width: 34rem; margin-inline: auto; }
+  .sides > h2 { font-size: clamp(2rem, 10.5vw, 4.4rem); font-stretch: 104%; }
   .drinks { grid-template-columns: 1fr; } .drinks ul { grid-template-columns: 1fr; }
   .visit-grid { grid-template-columns: 1fr; }
   .tray { display: flex; } .has-tray { padding-bottom: 5rem; } .has-tray .toast { bottom: 5.4rem; }

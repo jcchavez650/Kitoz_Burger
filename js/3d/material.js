@@ -55,6 +55,7 @@ export function food(o) {
     sheenColor: new THREE.Color(o.sheenColor || "#ffffff"),
     side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     envMapIntensity: o.env ?? 1,
+    specularIntensity: o.spec ?? 1,
   });
   const lift = { value: 0 };
   mat.userData.lift = lift; // 0–1: brightens a layer while its name is hovered

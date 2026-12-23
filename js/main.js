@@ -68,6 +68,7 @@ function choose(id, focus) {
   centerName(!reduced);
   drawPanel(); show();
 }
+names.addEventListener("transitionend", (e) => { if (e.propertyName === "font-stretch" && e.target.matches("[aria-selected=true]")) centerName(!reduced); });   // it is wider now
 names.addEventListener("click", (e) => { const n = e.target.closest("[data-burger]"); if (n) choose(n.dataset.burger); });
 names.addEventListener("keydown", (e) => {
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
@@ -91,8 +92,7 @@ panel.addEventListener("click", (e) => {
 ["pointerleave", "focusout"].forEach((ev) => panel.addEventListener(ev, () => stage?.focus(null)));
 
 /* ---- Sides and drinks ----------------------------------------------------- */
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-const platePic = (i) => (i.options ? `img/${i.id}-${slug(pick(i.id).flavor || i.options.choices[0])}.webp` : `img/${i.id}.webp`);
+const platePic = (i) => (i.options ? `img/${i.id}-${O.slug(pick(i.id).flavor || i.options.choices[0])}.webp` : `img/${i.id}.webp`);
 const PLATE_LIGHT = ["#ffb300", "#ff2f7e", "#ff5a1f"];
 function drawPlate(i, n) {
   const p = pick(i.id);
@@ -106,7 +106,7 @@ function drawPlate(i, n) {
 }
 function drawSides() {
   $("#plates").innerHTML = SIDES.map(drawPlate).join("");
-  $("#drinks").innerHTML = DRINKS.map((d) => `<li><b>${esc(L(d.name))}</b><span>${money(d.price)}</span><button class="plus" type="button" data-drink="${d.id}" aria-label="${esc(t("build.add"))}: ${esc(L(d.name))}">+</button></li>`).join("");
+  $("#drinks").innerHTML = DRINKS.map((d) => `<li><img src="img/${d.id}.webp" alt="" width="200" height="280" loading="lazy" onerror="this.remove()"><b>${esc(L(d.name))}</b><span>${money(d.price)}</span><button class="plus" type="button" data-drink="${d.id}" aria-label="${esc(t("build.add"))}: ${esc(L(d.name))}">+</button></li>`).join("");
 }
 $("#plates").addEventListener("click", (e) => {
   const b = e.target.closest("button"), host = e.target.closest("[data-plate]"); if (!b) return;
@@ -172,12 +172,12 @@ function measure() {
   const top = showEl.offsetTop, wm = word.offsetTop + (wordW ? ((innerWidth - (phone.matches ? 32 : 64)) / at(wordW, wordEnd)) * 0.74 : H * 0.3);
   const footTop = H - $(".hero-foot").offsetHeight, m = phone.matches;
   const barH = parseFloat(getComputedStyle(slot).top), sh = slot.clientHeight, sx = slot.offsetLeft + lineup.offsetLeft + slot.clientWidth / 2;
-  const hs = m ? Math.min(W * 0.8, (footTop - wm) * 1.0) : Math.min(W * 0.36, (H - wm) * 0.84);
+  const hs = m ? Math.min(W * 0.8, (footTop - wm) * 0.8) : Math.min(W * 0.36, (H - wm) * 0.84);
   P = {
     top, a: layersEl.offsetTop, aEnd: layersEl.offsetTop + layersEl.offsetHeight - H, l: lineup.offsetTop,
     hero: { x: W / 2, y: m ? (wm + footTop) / 2 + 2 : wm + hs * 0.385 - 6, size: hs, explode: 0, tilt: 0.15, sides: m ? 1 : 0.86 },
     open: { x: m ? W * 0.67 : W * 0.6, y: m ? H * 0.43 : H * 0.525, size: Math.min(m ? W * 0.62 : W * 0.3, (m ? H * 0.66 : H * 0.83) * 0.41), explode: 1, tilt: 0.24, sides: 0 },
-    line: { x: sx, y: barH + sh * (m ? 0.5 : 0.47), size: Math.min(slot.clientWidth * (m ? 0.62 : 0.75), sh * (m ? 0.98 : 0.8)), explode: 0, tilt: 0.17, sides: m ? 1 : 0.86 },
+    line: { x: sx, y: barH + sh * (m ? 0.46 : 0.47), size: Math.min(slot.clientWidth * (m ? 0.62 : 0.75), sh * (m ? 0.9 : 0.8)), explode: 0, tilt: 0.17, sides: m ? 1 : 0.86 },
   };
   stage?.resize(W, H); fitNames(); centerName();
 }
@@ -239,9 +239,12 @@ $$("[data-grab]").forEach((g) => {
 if (matchMedia("(pointer: fine)").matches && !reduced) addEventListener("pointermove", (e) => stage?.look((e.clientX / innerWidth - 0.5) * 0.35, (e.clientY / innerHeight - 0.5) * 0.09), { passive: true });
 
 /* ---- Loop: only while the burger is on screen ------------------------------ */
-let running = false, prev = 0, slow = 0, frames = 0;
+let running = false, prev = 0, slow = 0, frames = 0, busy = 0, odd = false;
+["pointerdown", "pointermove", "keydown", "scroll"].forEach((ev) => addEventListener(ev, () => (busy = performance.now()), { passive: true }));
 function loop(ts) {
   if (!running) return; requestAnimationFrame(loop);
+  // Nobody touching it and nothing falling: every other frame is enough, and kinder to the battery
+  const calm = introDone && !wordGo && performance.now() - busy > 2500 && stage.settled(); if (calm && (odd = !odd)) return;
   const dt = Math.min(0.1, (ts - prev) / 1000 || 0.016); prev = ts;
   if (wordGo) {   // spring from squeezed to smashed
     wordV += ((wordEnd - wordS) * 190 - wordV * 17) * Math.min(dt, 0.033); let s = wordS + wordV * Math.min(dt, 0.033);
@@ -249,11 +252,13 @@ function loop(ts) {
   }
   stage.step(dt); stage.render(); placeTags();
   // Slower phone: draw fewer pixels rather than fewer frames
-  if (introDone && ++frames > 20) { slow = slow * 0.95 + (dt > 0.027 ? 0.05 : 0); if (slow > 0.6 && stage.getRatio() > 0.8) { stage.setRatio(Math.max(0.8, stage.getRatio() * 0.8)); slow = 0; frames = 0; } }
+  if (introDone && !calm && ++frames > 20) { slow = slow * 0.95 + (dt > 0.027 ? 0.05 : 0); if (slow > 0.6 && stage.getRatio() > 0.8) { stage.setRatio(Math.max(0.8, stage.getRatio() * 0.8)); slow = 0; frames = 0; } }
 }
 const run = (on) => { if (on && !running && stage) { running = true; prev = performance.now(); requestAnimationFrame(loop); } else if (!on) running = false; };
-let inView = true; new IntersectionObserver(([e]) => { inView = e.isIntersecting; run(inView && !document.hidden); }).observe(showEl);
-document.addEventListener("visibilitychange", () => run(inView && !document.hidden));
+let inView = true; const wake = () => run(inView && !document.hidden && !$("#order").open);
+new IntersectionObserver(([e]) => { inView = e.isIntersecting; wake(); }).observe(showEl);
+new MutationObserver(wake).observe($("#order"), { attributeFilter: ["open"] });
+document.addEventListener("visibilitychange", wake);
 
 addEventListener("scroll", () => { pose(); $("#bar").classList.toggle("on", scrollY > P?.aEnd + H * 0.6); }, { passive: true });
 let rt, lastW = innerWidth; const relayout = () => { measure(); pose(true); };
@@ -278,7 +283,7 @@ words();
       stage.setBuild(b, s, { stagger: 0.075, drop: 2.6 });
       stage.landed(() => { stage.smash(1.15); wordGo = true; wordV = 300; introDone = true; show(); });
     }
-    root.classList.add("ready"); run(inView && !document.hidden);
+    root.classList.add("ready"); wake();
     // Everything else on the menu, once the page is quiet
     (window.requestIdleCallback || setTimeout)(() => stage.warm([...new Set(BURGERS.flatMap((x) => x.build || []))]), { timeout: 4000 });
   } catch (err) {

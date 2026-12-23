@@ -1,13 +1,13 @@
 {
   "name": "Kitoz Burger",
   "short_name": "Kitoz",
-  "description": "Bold smash burgers, K-Burger specials, wings & more. Order online for pickup.",
+  "description": "Smash burgers, Friday and Saturday nights. Build yours and order for pickup.",
   "start_url": "./index.html?src=pwa",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0d0f",
-  "theme_color": "#0d0d0f",
+  "background_color": "#240615",
+  "theme_color": "#240615",
   "lang": "en",
   "categories": ["food", "shopping"],
   "icons": [
