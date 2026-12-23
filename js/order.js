@@ -170,7 +170,8 @@ window.Order = (function () {
     const url = C.orderMethod === "sms" ? `sms:${C.phone}?&body=${text}` : `https://wa.me/${digits(C.phone)}?text=${text}`;
     const later = form.when !== "asap" ? `${t("msg.pickup")}: ${pickupText(form.when)}. ` : "";
     const job = toKitchen({
-      items: cart.map((l) => ({ name: label(l), qty: l.qty, price: unit(l) })),
+      // The kitchen board reads the pickup time from the first item, to show the order on the right night
+      items: cart.map((l, i) => ({ name: label(l), qty: l.qty, price: unit(l), ...(i ? {} : { pickup: form.when === "asap" ? "asap" : new Date(form.when).toISOString().slice(0, 16) }) })),
       customer_name: form.name, customer_phone: form.phone, notes: (later + form.notes).trim(), total: total(), status: "new"
     });
     window.open(url, "_blank");      // must happen inside the tap, or phones block it
