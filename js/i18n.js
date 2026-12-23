@@ -76,7 +76,7 @@ window.i18n = (function () {
 
     "sent.title":    ["Now press send in WhatsApp", "Ahora presiona enviar en WhatsApp"],
     "sent.text":     ["Your order is written out for you in WhatsApp. We only get the message once you send it.", "Tu orden ya está escrita en WhatsApp. El mensaje nos llega hasta que lo mandes."],
-    "sent.kitchen":  ["The kitchen already has your order on its screen.", "La cocina ya tiene tu orden en la pantalla."],
+    "sent.kitchen":  ["Your order is saved. Please still send the WhatsApp message so we can confirm it.", "Tu orden está guardada. De todos modos manda el mensaje de WhatsApp para que la confirmemos."],
     "sent.open":     ["Open WhatsApp", "Abrir WhatsApp"],
     "sent.done":     ["Start another order", "Hacer otra orden"],
     "sent.pickup":   ["Pickup: {x}", "Recoger: {x}"],

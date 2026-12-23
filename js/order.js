@@ -108,7 +108,7 @@ window.Order = (function () {
     }
     const thirsty = (MENU.find((c) => c.id === "drinks")?.items || []), hasDrink = cart.some((l) => thirsty.some((d) => d.id === l.id));
     const opts = pickupOptions(), all = opts.flatMap((g) => g.slots.map((s) => String(s.v)));
-    if (!all.includes(String(form.when))) form.when = all[0] || "asap";
+    if (!all.includes(String(form.when))) form.when = opts[0]?.slots[0].v ?? "asap";
     box.innerHTML = head(t("order.title")) + `
       <form class="order-body" id="orderForm" novalidate>
         <ul class="lines">${cart.map((l, i) => { const m = mods(l), n = L(find(l.id).name); return `
@@ -119,10 +119,10 @@ window.Order = (function () {
         ${hasDrink ? "" : `<div class="thirsty"><p>${t("order.thirsty")}</p><div class="chips">${thirsty.map((d) => `<button class="chip chip-add" type="button" data-drink="${d.id}">${esc(L(d.name))} <i>${money(d.price)}</i></button>`).join("")}</div></div>`}
         <label class="f"><span>${t("order.when")}</span><select name="when">${opts.map((g) => `<optgroup label="${esc(g.label)}">${g.slots.map((s) => `<option value="${s.v}"${String(s.v) === String(form.when) ? " selected" : ""}>${esc(s.v === "asap" ? s.l : pickupText(s.v))}</option>`).join("")}</optgroup>`).join("")}</select></label>
         <div class="f2">
-          <label class="f"><span>${t("order.name")}</span><input name="name" autocomplete="name" value="${esc(form.name)}" required aria-describedby="eName"><em id="eName" role="alert"></em></label>
-          <label class="f"><span>${t("order.phone")}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(form.phone)}" required aria-describedby="ePhone"><em id="ePhone" role="alert"></em></label>
+          <label class="f"><span>${t("order.name")}</span><input name="name" maxlength="80" autocomplete="name" value="${esc(form.name)}" required aria-describedby="eName"><em id="eName" role="alert"></em></label>
+          <label class="f"><span>${t("order.phone")}</span><input name="phone" type="tel" maxlength="40" inputmode="tel" autocomplete="tel" value="${esc(form.phone)}" required aria-describedby="ePhone"><em id="ePhone" role="alert"></em></label>
         </div>
-        <label class="f"><span>${t("order.notes")}</span><textarea name="notes" rows="2" placeholder="${esc(t("order.notesPh"))}">${esc(form.notes)}</textarea></label>
+        <label class="f"><span>${t("order.notes")}</span><textarea name="notes" rows="2" maxlength="1000" placeholder="${esc(t("order.notesPh"))}">${esc(form.notes)}</textarea></label>
       </form>
       <footer class="order-foot">
         <p class="sum"><span>${t("order.total")}</span><b>${money(total())}</b></p>
@@ -149,11 +149,12 @@ window.Order = (function () {
     if (form.notes) l.push("", `${t("msg.notes")}: ${form.notes}`);
     return l.join("\n");
   }
-  /** Puts the order on the kitchen screen. Resolves true only if it was saved. */
-  async function toKitchen(body) {
+  /** Puts the order on the kitchen screen. Resolves true only if it was saved.
+      `order` is a function so that nothing going wrong here can stop WhatsApp. */
+  async function toKitchen(order) {
     const api = (C.ordersApi || "").replace(/\/$/, ""); if (!api) return false;
     try {
-      const r = await fetch(`${api}/api/collections/orders/records`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch(`${api}/rest/v1/kz_orders`, { method: "POST", headers: { apikey: C.ordersKey, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(order()) });
       return r.ok;
     } catch (e) { return false; }
   }
@@ -168,12 +169,12 @@ window.Order = (function () {
 
     const text = encodeURIComponent(message());
     const url = C.orderMethod === "sms" ? `sms:${C.phone}?&body=${text}` : `https://wa.me/${digits(C.phone)}?text=${text}`;
-    const later = form.when !== "asap" ? `${t("msg.pickup")}: ${pickupText(form.when)}. ` : "";
-    const job = toKitchen({
-      // The kitchen board reads the pickup time from the first item, to show the order on the right night
-      items: cart.map((l, i) => ({ name: label(l), qty: l.qty, price: unit(l), ...(i ? {} : { pickup: form.when === "asap" ? "asap" : new Date(form.when).toISOString().slice(0, 16) }) })),
-      customer_name: form.name, customer_phone: form.phone, notes: (later + form.notes).trim(), total: total(), status: "new"
-    });
+    const job = toKitchen(() => ({
+      // Shop time, no zone ("2026-12-25T16:30"). Empty means as soon as possible.
+      pickup: form.when === "asap" ? null : new Date(form.when).toISOString().slice(0, 16),
+      items: cart.map((l) => ({ name: label(l), qty: l.qty, price: unit(l) })),
+      customer_name: form.name, customer_phone: form.phone, notes: form.notes, total: total()
+    }));
     window.open(url, "_blank");      // must happen inside the tap, or phones block it
 
     const mine = (sent = { url, lines: cart, total: total(), when: form.when, kitchen: false });

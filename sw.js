@@ -2,13 +2,13 @@
    Prices and code always come from the network when there is one, so an
    installed copy never shows an old menu. Change CACHE when a file in fonts/
    or vendor/ is replaced. */
-const CACHE = "kitoz-v2";
+const CACHE = "kitoz-v3";
 
 // Everything the page needs to open without a signal. Each path must exist:
 // one missing file stops the whole install.
 const SHELL = [
-  "./", "css/kitoz.css?v=2",
-  "js/i18n.js?v=2", "js/data.js?v=2", "js/order.js?v=2", "js/main.js?v=2",
+  "./", "css/kitoz.css?v=3",
+  "js/i18n.js?v=3", "js/data.js?v=3", "js/order.js?v=3", "js/main.js?v=3",
   "js/3d/stage.js", "js/3d/ingredients.js", "js/3d/material.js", "vendor/three.js",
   "fonts/anybody.woff2", "fonts/hanken-grotesk.woff2",
   "favicon.svg", "logo-mark.svg", "manifest.webmanifest", "icons/icon-192.png",

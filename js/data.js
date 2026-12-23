@@ -26,9 +26,10 @@ window.CONFIG = {
   phone: "+16693007607",       // WhatsApp order number
   orderMethod: "whatsapp",     // "whatsapp" or "sms"
 
-  /* Kitchen dashboard backend (PocketBase on Railway). When set, each order is
-     ALSO saved to the kitchen queue (hybrid). Leave "" for WhatsApp only. */
-  ordersApi: "https://kitoz-kitchen-production.up.railway.app",
+  /* Where orders are saved for the kitchen screen (Supabase). The key is the
+     public one: it can only add orders. Leave ordersApi "" for WhatsApp only. */
+  ordersApi: "https://jwjckgwfhpslrhxfrubw.supabase.co",
+  ordersKey: "sb_publishable_q5r0XVTDTDj46IZsWKUAeQ_wljutxBf",
 
   currency: "$",
 
