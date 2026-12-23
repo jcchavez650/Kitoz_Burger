@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Still renderer</title><canvas id="c"></canvas>
+<script type="module">
+import { createStage } from "../js/3d/stage.js";
+import { shared } from "../js/3d/material.js";
+import { wings, eloteRibs, kitozFries } from "./plates.js";
+const q = new URLSearchParams(location.search), W = +q.get("w"), H = +q.get("h"), c = document.getElementById("c"); c.style.cssText = `width:${W}px;height:${H}px`;
+const s = createStage(c, { capture: true, maxRatio: 1 }); s.resize(W, H); if (q.get("la")) s.setLight(q.get("la"), q.get("lb"));
+const plate = q.get("plate"), n = (k, d) => +(q.get(k) ?? d);
+s.setBuild(plate ? [] : q.get("b").split(","), (q.get("s") || "").split(",").filter(Boolean), { instant: true }); s.setYaw(n("yaw", 0.5));
+if (plate) { const g = plate.startsWith("wings") ? wings(plate.slice(6)) : plate === "elote" ? eloteRibs() : kitozFries(); s.burger.clear(); s.table.add(g); g.rotation.y = n("ry", 0); g.position.y = n("py", 0); }
+s.pose({ x: W * n("x", 0.5), y: H * n("y", 0.5), size: n("size", 400), explode: n("e", 0), tilt: n("t", 0.16), sides: 1, now: true });
+for (let i = 0; i < 24; i++) s.step(1 / 30); if (plate) shared.uDisc.value.forEach((d) => d.set(0, 0, 0, 0)); s.render(); window.done = 1;
+</script>

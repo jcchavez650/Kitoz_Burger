@@ -6,12 +6,20 @@
       Bilingual text uses { en: "...", es: "..." }. Plain strings (proper
       names like "Mama Luchona") show the same in both languages.
       Each item's `id` is a stable key — don't change it once orders rely on it.
+
+      Burgers also have a recipe, which is what the 3D burger is built from:
+        build: layers from the bottom bun up
+        side:  what comes next to it
+        light: the two stage-light colours behind it
+      Layers you can use: patty, costra, cheese, mozzarella, ham, hotlinks,
+      bacon, onions, redOnion, pineapple, lettuce, tomato, jalapeno, avocado,
+      shrimp, houseSauce, mayo, mangoHabanero. (Sides: lettuce, tomato,
+      jalapeno, fries.) A new burger without a recipe still works; it just
+      shows a patty and cheese until you add one.
    ========================================================================== */
 
 window.CONFIG = {
   brand: "Kitoz Burger",
-  tagline: "Smashed to perfection.",
-
   /* ------------------------------------------------------------------------
      ⚠️  REQUIRED: your WhatsApp / SMS order number (international format).
      ---------------------------------------------------------------------- */
@@ -24,9 +32,15 @@ window.CONFIG = {
 
   currency: "$",
 
+  /* When you're open. Days: 0 Sunday … 5 Friday, 6 Saturday. 24-hour times.
+     The "Open now" line and the pickup times both come from this. */
+  timezone: "America/Los_Angeles",
   hours: [
-    { days: { en: "Friday & Saturday", es: "Viernes y Sábado" }, time: "4:00 PM – 10:00 PM" }
+    { days: [5, 6], open: "16:00", close: "22:00" }
   ],
+  /* Nights you're closed even though it's a Friday or Saturday.
+     Example: ["2026-12-25", "2027-01-01"] */
+  closedDates: [],
 
   /* Leave a link empty ("") to hide that social icon */
   social: {
@@ -43,13 +57,37 @@ window.CONFIG = {
    ⚠️  TODO: confirm these add-on prices (they're editable estimates).
    ========================================================================== */
 window.BURGER_EXTRAS = [
-  { name: { en: "Extra patty",    es: "Carne extra" },   price: 3 },
-  { name: { en: "Extra cheese",   es: "Queso extra" },   price: 1.5 },
-  { name: { en: "Bacon",          es: "Tocino" },        price: 2 },
-  { name: { en: "Avocado",        es: "Aguacate" },      price: 2 },
-  { name: { en: "Grilled onions", es: "Cebolla asada" }, price: 1 },
-  { name: { en: "Jalapeños",      es: "Jalapeños" },     price: 1 }
+  { name: { en: "Extra patty",    es: "Carne extra" },   price: 3, layer: "patty" },
+  { name: { en: "Extra cheese",   es: "Queso extra" },   price: 1.5, layer: "cheese" },
+  { name: { en: "Bacon",          es: "Tocino" },        price: 2, layer: "bacon" },
+  { name: { en: "Avocado",        es: "Aguacate" },      price: 2, layer: "avocado" },
+  { name: { en: "Grilled onions", es: "Cebolla asada" }, price: 1, layer: "onions" },
+  { name: { en: "Jalapeños",      es: "Jalapeños" },     price: 1, layer: "jalapeno" }
 ];
+
+/* ============================================================================
+   LAYER NAMES — used for the labels when the burger comes apart.
+   ========================================================================== */
+window.LAYER_NAMES = {
+  patty:         { en: "Smashed beef patty",  es: "Carne aplastada" },
+  costra:        { en: "Patty wrapped in mozzarella", es: "Carne envuelta en mozzarella" },
+  cheese:        { en: "Melted cheese",       es: "Queso derretido" },
+  mozzarella:    { en: "Mozzarella",          es: "Mozzarella" },
+  ham:           { en: "Ham",                 es: "Jamón" },
+  hotlinks:      { en: "Hot-links",           es: "Salchicha picante" },
+  bacon:         { en: "Bacon",               es: "Tocino" },
+  onions:        { en: "Grilled onions",      es: "Cebolla asada" },
+  redOnion:      { en: "Red onions",          es: "Cebolla morada" },
+  pineapple:     { en: "Grilled pineapple",   es: "Piña asada" },
+  lettuce:       { en: "Lettuce",             es: "Lechuga" },
+  tomato:        { en: "Tomato",              es: "Tomate" },
+  jalapeno:      { en: "Jalapeño",            es: "Jalapeño" },
+  avocado:       { en: "Avocado",             es: "Aguacate" },
+  shrimp:        { en: "Shrimp",              es: "Camarón" },
+  houseSauce:    { en: "House sauce",         es: "Salsa de la casa" },
+  mayo:          { en: "Mayo",                es: "Mayonesa" },
+  mangoHabanero: { en: "Mango habanero",      es: "Mango habanero" }
+};
 
 /* ============================================================================
    MENU
@@ -63,45 +101,59 @@ window.MENU = [
     accent: "hot",
     items: [
       { id: "la-bendi", name: "La Bendi", price: 10,
-        customize: { removable: [ { en: "cheese", es: "queso" }, { en: "mayo", es: "mayonesa" } ] },
+        build: ["mayo", "patty", "cheese"],
+        side: ["fries"], light: ["#ffb300", "#ff5a1f"],
+        customize: { removable: [ { en: "cheese", es: "queso", layer: "cheese" }, { en: "mayo", es: "mayonesa", layer: "mayo" } ] },
         desc: { en: "One patty, one slice of cheese, and mayo.",
                 es: "Una carne, una rebanada de queso y mayonesa." } },
       { id: "double-cheese", name: "Double Cheese", price: 13,
+        build: ["houseSauce", "patty", "cheese", "patty", "cheese", "onions"],
+        side: ["lettuce", "tomato", "jalapeno", "fries"], light: ["#ff7a18", "#ffc53d"],
         customize: { removable: [
-          { en: "grilled onions", es: "cebolla asada" }, { en: "house sauce", es: "salsa de la casa" },
-          { en: "lettuce", es: "lechuga" }, { en: "tomato", es: "tomate" }, { en: "jalapeño", es: "jalapeño" } ] },
+          { en: "grilled onions", es: "cebolla asada", layer: "onions" }, { en: "house sauce", es: "salsa de la casa", layer: "houseSauce" },
+          { en: "lettuce", es: "lechuga", layer: "lettuce" }, { en: "tomato", es: "tomate", layer: "tomato" }, { en: "jalapeño", es: "jalapeño", layer: "jalapeno" } ] },
         desc: { en: "Two patties, two slices of cheese, grilled onions & house sauce — with lettuce, tomato and jalapeño on the side.",
                 es: "Dos carnes, dos rebanadas de queso, cebolla asada y salsa de la casa — con lechuga, tomate y jalapeño aparte." } },
       { id: "bacon-special", name: "Bacon Special", price: 16,
+        build: ["houseSauce", "patty", "cheese", "patty", "cheese", "bacon", "onions"],
+        side: ["lettuce", "tomato", "jalapeno", "fries"], light: ["#ff3b2f", "#ff9a1f"],
         customize: { removable: [
-          { en: "bacon", es: "tocino" }, { en: "grilled onions", es: "cebolla asada" }, { en: "house sauce", es: "salsa de la casa" },
-          { en: "lettuce", es: "lechuga" }, { en: "tomato", es: "tomate" }, { en: "jalapeño", es: "jalapeño" } ] },
+          { en: "bacon", es: "tocino", layer: "bacon" }, { en: "grilled onions", es: "cebolla asada", layer: "onions" }, { en: "house sauce", es: "salsa de la casa", layer: "houseSauce" },
+          { en: "lettuce", es: "lechuga", layer: "lettuce" }, { en: "tomato", es: "tomate", layer: "tomato" }, { en: "jalapeño", es: "jalapeño", layer: "jalapeno" } ] },
         desc: { en: "Two patties, two slices of cheese, two slices of bacon, grilled onions & house sauce — with lettuce, tomato and jalapeño on the side.",
                 es: "Dos carnes, dos rebanadas de queso, dos de tocino, cebolla asada y salsa de la casa — con lechuga, tomate y jalapeño aparte." } },
       { id: "mama-luchona", name: "Mama Luchona", price: 20, tag: { en: "Signature", es: "De la Casa" },
+        build: ["houseSauce", "patty", "cheese", "patty", "cheese", "ham", "ham", "hotlinks", "bacon", "onions", "pineapple"],
+        side: ["lettuce", "tomato", "jalapeno", "fries"], light: ["#ff2f7e", "#ff7a18"],
         customize: { removable: [
-          { en: "ham", es: "jamón" }, { en: "hot-links", es: "salchicha picante" }, { en: "bacon", es: "tocino" },
-          { en: "grilled onions", es: "cebolla asada" }, { en: "grilled pineapple", es: "piña asada" },
-          { en: "house sauce", es: "salsa de la casa" }, { en: "lettuce", es: "lechuga" },
-          { en: "tomato", es: "tomate" }, { en: "jalapeño", es: "jalapeño" } ] },
+          { en: "ham", es: "jamón", layer: "ham" }, { en: "hot-links", es: "salchicha picante", layer: "hotlinks" }, { en: "bacon", es: "tocino", layer: "bacon" },
+          { en: "grilled onions", es: "cebolla asada", layer: "onions" }, { en: "grilled pineapple", es: "piña asada", layer: "pineapple" },
+          { en: "house sauce", es: "salsa de la casa", layer: "houseSauce" }, { en: "lettuce", es: "lechuga", layer: "lettuce" },
+          { en: "tomato", es: "tomate", layer: "tomato" }, { en: "jalapeño", es: "jalapeño", layer: "jalapeno" } ] },
         desc: { en: "Two patties, two cheese slices, two ham slices, hot-links, two slices of bacon, grilled onions, grilled pineapple & house sauce — with lettuce, tomato and jalapeño on the side.",
                 es: "Dos carnes, dos rebanadas de queso, dos de jamón, salchicha picante, dos de tocino, cebolla asada, piña asada y salsa de la casa — con lechuga, tomate y jalapeño aparte." } },
       { id: "la-costa-happy", name: "La Costa Happy", price: 20, tag: { en: "Spicy", es: "Picante" },
+        build: ["lettuce", "tomato", "mozzarella", "shrimp", "mangoHabanero", "redOnion", "avocado", "pineapple"],
+        side: ["fries"], light: ["#00c2b8", "#ff9a1f"],
         customize: { removable: [
-          { en: "lettuce", es: "lechuga" }, { en: "tomato", es: "tomate" }, { en: "red onions", es: "cebolla morada" },
-          { en: "avocado", es: "aguacate" }, { en: "pineapple", es: "piña" }, { en: "mango habanero sauce", es: "salsa de mango habanero" } ] },
+          { en: "lettuce", es: "lechuga", layer: "lettuce" }, { en: "tomato", es: "tomate", layer: "tomato" }, { en: "red onions", es: "cebolla morada", layer: "redOnion" },
+          { en: "avocado", es: "aguacate", layer: "avocado" }, { en: "pineapple", es: "piña", layer: "pineapple" }, { en: "mango habanero sauce", es: "salsa de mango habanero", layer: "mangoHabanero" } ] },
         desc: { en: "Shrimp, lettuce, tomato, red onions, avocado, pineapple, mozzarella cheese & our mango habanero sauce.",
                 es: "Camarón, lechuga, tomate, cebolla morada, aguacate, piña, queso mozzarella y nuestra salsa de mango habanero." } },
       { id: "surf-turf", name: "Surf & Turf", price: 25, tag: { en: "Spicy", es: "Picante" },
+        build: ["lettuce", "tomato", "patty", "mozzarella", "shrimp", "mangoHabanero", "redOnion", "avocado", "pineapple"],
+        side: ["fries"], light: ["#3f7dff", "#ff5a3c"],
         customize: { removable: [
-          { en: "lettuce", es: "lechuga" }, { en: "tomato", es: "tomate" }, { en: "red onions", es: "cebolla morada" },
-          { en: "avocado", es: "aguacate" }, { en: "pineapple", es: "piña" }, { en: "mango habanero sauce", es: "salsa de mango habanero" } ] },
+          { en: "lettuce", es: "lechuga", layer: "lettuce" }, { en: "tomato", es: "tomate", layer: "tomato" }, { en: "red onions", es: "cebolla morada", layer: "redOnion" },
+          { en: "avocado", es: "aguacate", layer: "avocado" }, { en: "pineapple", es: "piña", layer: "pineapple" }, { en: "mango habanero sauce", es: "salsa de mango habanero", layer: "mangoHabanero" } ] },
         desc: { en: "Shrimp, one meat patty, lettuce, tomato, red onions, avocado, pineapple, mozzarella cheese & our mango habanero sauce.",
                 es: "Camarón, una carne, lechuga, tomate, cebolla morada, aguacate, piña, queso mozzarella y nuestra salsa de mango habanero." } },
       { id: "la-del-viejon", name: "La Del Viejón", price: 17, tag: { en: "New", es: "Nuevo" },
+        build: ["houseSauce", "lettuce", "tomato", "redOnion", "costra", "bacon", "onions"],
+        side: ["fries"], light: ["#86d62e", "#ffb300"],
         customize: { removable: [
-          { en: "bacon", es: "tocino" }, { en: "grilled onions", es: "cebolla asada" }, { en: "tomato", es: "tomate" },
-          { en: "lettuce", es: "lechuga" }, { en: "red onions", es: "cebolla morada" }, { en: "house sauce", es: "salsa de la casa" } ] },
+          { en: "bacon", es: "tocino", layer: "bacon" }, { en: "grilled onions", es: "cebolla asada", layer: "onions" }, { en: "tomato", es: "tomate", layer: "tomato" },
+          { en: "lettuce", es: "lechuga", layer: "lettuce" }, { en: "red onions", es: "cebolla morada", layer: "redOnion" }, { en: "house sauce", es: "salsa de la casa", layer: "houseSauce" } ] },
         desc: { en: "One patty wrapped in mozzarella cheese with bacon & grilled onions, plus tomato, lettuce, red onions and house sauce.",
                 es: "Una carne envuelta en queso mozzarella con tocino y cebolla asada, más tomate, lechuga, cebolla morada y salsa de la casa." } }
     ]
